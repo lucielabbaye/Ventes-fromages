@@ -2,15 +2,11 @@ services:
   - type: web
     name: ventes-fromages
     runtime: python
-    plan: starter # un disque persistant n'est pas disponible sur l'offre gratuite
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     envVars:
       - key: APP_PASSWORD
         sync: false # saisi dans le tableau de bord Render
-      - key: DB_PATH
-        value: /data/ventes.db
-    disk:
-      name: donnees
-      mountPath: /data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false # chaîne de connexion PostgreSQL de Supabase

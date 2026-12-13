@@ -15,25 +15,65 @@ PAIEMENTS = ["Espèces", "Chèque", "Carte", "Autre"]
 
 app = Flask(__name__)
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS produits (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+DATABASE_URL = os.environ.get("DATABASE_URL")  # PostgreSQL (ex : Supabase) ; sinon SQLite local
+PG = bool(DATABASE_URL)
+if PG:
+    import psycopg2
+    import psycopg2.extras
+
+    IntegrityError = psycopg2.IntegrityError
+else:
+    IntegrityError = sqlite3.IntegrityError
+
+PK = "SERIAL PRIMARY KEY" if PG else "INTEGER PRIMARY KEY AUTOINCREMENT"
+REAL = "DOUBLE PRECISION" if PG else "REAL"
+
+SCHEMA = [
+    f"""CREATE TABLE IF NOT EXISTS produits (
+    id {PK},
     nom TEXT NOT NULL UNIQUE,
-    prix REAL NOT NULL,
+    prix {REAL} NOT NULL,
     unite TEXT NOT NULL DEFAULT 'pièce',
     actif INTEGER NOT NULL DEFAULT 1
-);
-CREATE TABLE IF NOT EXISTS ventes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+)""",
+    f"""CREATE TABLE IF NOT EXISTS ventes (
+    id {PK},
     date TEXT NOT NULL,
     lieu TEXT NOT NULL,
     detail_lieu TEXT NOT NULL DEFAULT '',
     produit_id INTEGER NOT NULL REFERENCES produits(id),
-    quantite REAL NOT NULL,
-    prix_unitaire REAL NOT NULL,
+    quantite {REAL} NOT NULL,
+    prix_unitaire {REAL} NOT NULL,
     paiement TEXT NOT NULL
-);
-"""
+)""",
+]
+
+
+class Connexion:
+    """Interface commune SQLite / PostgreSQL (paramètres en '?')."""
+
+    def __init__(self):
+        if PG:
+            self.conn = psycopg2.connect(DATABASE_URL)
+        else:
+            self.conn = sqlite3.connect(DB_PATH)
+            self.conn.row_factory = sqlite3.Row
+
+    def execute(self, sql, params=()):
+        if PG:
+            cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute(sql.replace("?", "%s"), params)
+            return cur
+        return self.conn.execute(sql, params)
+
+    def commit(self):
+        self.conn.commit()
+
+    def rollback(self):
+        self.conn.rollback()
+
+    def close(self):
+        self.conn.close()
 
 
 @app.before_request
@@ -48,8 +88,7 @@ def exiger_mot_de_passe():
 
 def db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
+        g.db = Connexion()
     return g.db
 
 
@@ -61,8 +100,11 @@ def close_db(_):
 
 
 def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.executescript(SCHEMA)
+    conn = Connexion()
+    for stmt in SCHEMA:
+        conn.execute(stmt)
+    conn.commit()
+    conn.close()
 
 
 def to_float(value):
@@ -121,8 +163,8 @@ def produits():
                 (f["nom"].strip(), to_float(f["prix"]), f["unite"].strip() or "pièce"),
             )
             db().commit()
-        except sqlite3.IntegrityError:
-            pass  # nom déjà existant
+        except IntegrityError:
+            db().rollback()  # nom déjà existant
         return redirect(url_for("produits"))
     liste = db().execute("SELECT * FROM produits ORDER BY actif DESC, nom").fetchall()
     return render_template("produits.html", produits=liste)
