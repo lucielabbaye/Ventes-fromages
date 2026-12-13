@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Bilan</h2>
+<form class="grid" method="get">
+  <input type="date" name="debut" value="{{ debut }}">
+  <input type="date" name="fin" value="{{ fin }}">
+  <button class="full">Afficher</button>
+</form>
+<p class="total">Chiffre d'affaires : {{ total|eur }}</p>
+
+<h3>Par lieu</h3>
+<table>{% for r in par_lieu %}<tr><td>{{ r.lieu }}{% if r.detail_lieu %} ({{ r.detail_lieu }}){% endif %}</td><td class="num">{{ r.total|eur }}</td></tr>{% endfor %}</table>
+
+<h3>Par produit</h3>
+<table>{% for r in par_produit %}<tr><td>{{ r.nom }}</td><td class="num">{{ r.qte|round(3) }} {{ r.unite }}</td><td class="num">{{ r.total|eur }}</td></tr>{% endfor %}</table>
+
+<h3>Par moyen de paiement</h3>
+<table>{% for r in par_paiement %}<tr><td>{{ r.paiement }}</td><td class="num">{{ r.total|eur }}</td></tr>{% endfor %}</table>
+{% endblock %}

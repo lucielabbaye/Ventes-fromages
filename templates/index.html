@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not produits %}
+<p>Commencez par <a href="{{ url_for('produits') }}">ajouter vos produits</a>.</p>
+{% else %}
+<form class="grid" method="post" action="{{ url_for('ajouter_vente') }}">
+  <input type="date" name="date" value="{{ jour }}" required>
+  <select name="lieu">{% for l in lieux %}<option>{{ l }}</option>{% endfor %}</select>
+  <input class="full" name="detail_lieu" placeholder="Nom du marché (facultatif)" list="marches">
+  <select class="full" name="produit_id">
+    {% for p in produits %}<option value="{{ p.id }}">{{ p.nom }} — {{ p.prix|eur }}/{{ p.unite }}</option>{% endfor %}
+  </select>
+  <input name="quantite" type="text" inputmode="decimal" placeholder="Quantité" value="1" required>
+  <input name="prix" type="text" inputmode="decimal" placeholder="Prix unitaire (si différent)">
+  <select class="full" name="paiement">{% for m in paiements %}<option>{{ m }}</option>{% endfor %}</select>
+  <button class="full">Enregistrer la vente</button>
+</form>
+{% endif %}
+
+<form method="get"><input type="date" name="date" value="{{ jour }}" onchange="this.form.submit()"></form>
+<p class="total">Total du {{ jour }} : {{ total|eur }}</p>
+<table>
+  <tr><th>Lieu</th><th>Produit</th><th class="num">Qté</th><th class="num">Total</th><th>Paiement</th><th></th></tr>
+  {% for v in ventes %}
+  <tr>
+    <td>{{ v.lieu }}{% if v.detail_lieu %} ({{ v.detail_lieu }}){% endif %}</td>
+    <td>{{ v.nom }}</td>
+    <td class="num">{{ v.quantite|round(3) }} {{ v.unite }}</td>
+    <td class="num">{{ v.total|eur }}</td>
+    <td>{{ v.paiement }}</td>
+    <td><form method="post" action="{{ url_for('supprimer_vente', vente_id=v.id) }}" onsubmit="return confirm('Supprimer cette vente ?')"><button class="small">✕</button></form></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

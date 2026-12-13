@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Produits</h2>
+<form class="grid" method="post">
+  <input class="full" name="nom" placeholder="Nom (ex : Tomme de chèvre)" required>
+  <input name="prix" inputmode="decimal" placeholder="Prix (€)" required>
+  <input name="unite" placeholder="Unité (pièce, kg…)" value="pièce">
+  <button class="full">Ajouter le produit</button>
+</form>
+<table>
+  <tr><th>Nom</th><th>Prix</th><th></th></tr>
+  {% for p in produits %}
+  <tr{% if not p.actif %} style="opacity:.5"{% endif %}>
+    <td>{{ p.nom }}</td>
+    <td>
+      <form method="post" action="{{ url_for('modifier_prix', pid=p.id) }}">
+        <input name="prix" value="{{ '%.2f'|format(p.prix) }}" style="width:5rem"> €/{{ p.unite }}
+        <button class="small">OK</button>
+      </form>
+    </td>
+    <td><form method="post" action="{{ url_for('basculer_actif', pid=p.id) }}"><button class="small">{{ 'Masquer' if p.actif else 'Réactiver' }}</button></form></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

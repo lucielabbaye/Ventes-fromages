@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventes de fromages</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 1rem; background: #fffbea; color: #333; }
+  nav a { margin-right: 1rem; font-weight: bold; color: #b45309; text-decoration: none; }
+  form.grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 1rem 0; }
+  form.grid .full { grid-column: 1 / -1; }
+  input, select, button { font-size: 1rem; padding: .5rem; width: 100%; box-sizing: border-box; }
+  button { background: #b45309; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  button.small { width: auto; padding: .2rem .6rem; background: #999; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .4rem; border-bottom: 1px solid #e5e0c8; }
+  td form { display: inline; }
+  .total { font-size: 1.3rem; font-weight: bold; }
+  .num { text-align: right; }
+</style>
+</head>
+<body>
+<nav><a href="{{ url_for('index') }}">Ventes</a><a href="{{ url_for('produits') }}">Produits</a><a href="{{ url_for('bilan') }}">Bilan</a><a href="{{ url_for('export') }}">Export CSV</a></nav>
+<h1>🧀 Ventes de fromages</h1>
+{% block content %}{% endblock %}
+</body>
+</html>
